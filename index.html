@@ -25,7 +25,10 @@
   <img class="player" id="p1" src="assets/druid.jpg" alt="Druid">
   <img class="player" id="p2" src="assets/druidess.jpg" alt="Druidess">
 </div>
-<div id="msg">Wand is the FIRE button. Skeleton test only.</div>
+<div id="msg">Wand is the FIRE button. Trap the goblin with a spell, then gobble!</div>
+<div style="padding:4px">Seeds <span id="c-seed">0</span> · Amanita <span id="c-mush">0</span> · Crystals <span id="c-cry">0</span> · Lives <span id="lives">3</span></div>
+<div id="items" style="position:relative;max-width:960px;margin:0 auto;height:0">
+</div>
 <div id="controls">
   <div>P1: <button onclick="move('p1',-6)">◀</button><button onclick="move('p1',6)">▶</button><button onclick="cast('Druid')">🪄 Cast</button></div>
   <div>P2: <button onclick="move('p2',-6)">◀</button><button onclick="move('p2',6)">▶</button><button onclick="cast('Druidess')">🪄 Cast</button></div>
@@ -33,6 +36,14 @@
 <script>
 function move(id,d){const el=document.getElementById(id);let l=parseFloat(el.style.left||getComputedStyle(el).left);let pct=l/el.parentElement.offsetWidth*100+d; pct=Math.max(0,Math.min(89,pct)); el.style.left=pct+'%';}
 function cast(who){document.getElementById('msg').textContent=who+' casts a spell! ✨ (ability TBC: Fire / Wind / Earth / Water)';}
+let score={seed:0,mush:0,cry:0},lives=3,trapped=false;
+const stage=document.getElementById('stage');
+const gob=document.createElement('div'); gob.textContent='👺'; gob.style.cssText='position:absolute;font-size:42px;left:45%;bottom:35%'; gob.id='goblin'; stage.appendChild(gob);
+let gx=45,dir=1; setInterval(()=>{if(trapped)return; gx+=dir*1.2; if(gx>80||gx<20)dir*=-1; gob.style.left=gx+'%'; checkTouch();},200);
+const items=[['🌰','seed',15,18],['🍄','mush',35,55],['🔮','cry',60,18],['🌰','seed',70,55],['🍄','mush',85,35],['🔮','cry',50,70]];
+items.forEach(([e,t,x,y])=>{const s=document.createElement('span');s.textContent=e;s.dataset.t=t;s.style.cssText=`position:absolute;font-size:30px;left:${x}%;bottom:${y}%`;s.className='item';stage.appendChild(s);});
+function checkTouch(){['p1','p2'].forEach(id=>{const el=document.getElementById(id);const px=parseFloat(el.style.left||'8');if(Math.abs(px-gx)<6&&!trapped){lives--;document.getElementById('lives').textContent=lives;document.getElementById('msg').textContent=lives>0?'The goblin touched you! -1 life':'Game over — refresh to retry';}});}
+window.cast2=cast; cast=function(who){if(Math.abs(gx-45)<90){trapped=true;gob.textContent='🫧';document.getElementById('msg').textContent=who+' trapped the goblin in a spell! Gobble everything!';setTimeout(()=>{trapped=false;gob.textContent='👺';},5000);} document.querySelectorAll('.item').forEach(it=>{if(it.style.opacity!=='0.2'){it.style.opacity='0.2';score[it.dataset.t]++;document.getElementById('c-'+it.dataset.t).textContent=score[it.dataset.t];}}); if(score.seed+score.mush+score.cry>=6)document.getElementById('msg').textContent='🎉 Stage 1 clear! All gobbled! Magic Yields Truth';};
 document.addEventListener('keydown',e=>{if(e.key==='a')move('p1',-6);if(e.key==='d')move('p1',6);if(e.key==='f')cast('Druid');if(e.key==='ArrowLeft')move('p2',-6);if(e.key==='ArrowRight')move('p2',6);if(e.key==='Enter')cast('Druidess');});
 </script>
 </body>
