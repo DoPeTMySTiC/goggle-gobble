@@ -43,7 +43,7 @@
 <p>Only the player who paused can resume.</p>
 <h3>Controls</h3>
 <p>P1 Druid: A/D move · W jump · S drop · F cast · P pause/resume<br>P2 Druidess: ←/→ move · ↑ jump · ↓ drop · Enter cast · L pause/resume<br>Joystick: stick/D-pad move · A jump · B cast · Start pause. No mouse buttons anywhere. Cast traps a goblin in a glowing ball: it floats for 10s — touch it to POP it and the goblin dies, dropping fruit (often), a diamond (less) or a motto letter (very rare). Unpopped, it breaks free angry. Stage clears when all goblins are dead AND everything is gathered. Goblin touch: -1 life and you are cornered.</p>
-<h3>Motto — Magic Yields Truth</h3><div id="mottoPage" style="font-size:22px;letter-spacing:3px"></div><h3>Player stats</h3><div id="statsGraphs"></div>
+<h3>Motto — Magic Yields Truth</h3><div id="mottoPage" style="font-size:22px;letter-spacing:3px"></div><h3>Remap controls</h3><div id="remapInfo" class="boxfit" style="white-space:pre-line"></div><h3>Player stats</h3><div id="statsGraphs"></div>
 <p><b>Resume:</b> the player who paused presses their pause key again (P = Druid, L = Druidess) or Start on their joystick.</p></div>
 </div>
 <div id="msg">Branches only: walk the branch, JUMP between branches (P1 W/S, P2 ↑/↓). Wand is the FIRE button — trap the goblin, then gobble on every floor!</div>
@@ -98,11 +98,36 @@ function renderMotto(){const el=document.getElementById('mottoPage');if(!el)retu
 function renderStats(){renderMotto();const row=(label,v,max)=>label+'<div class="barbg"><div class="bar" style="width:'+Math.min(100,v/max*100)+'%"></div></div>';let out='';[['Druid','p1'],['Druidess','p2']].forEach(([n,id])=>{out+='<p><b>'+n+'</b> · Lives (team): '+lives+'</p>'+row('Items gathered: '+stats[id].items,stats[id].items,6)+row('Goblin captures: '+stats[id].captures,stats[id].captures,9)+row('Highest floor: '+stats[id].maxFloor,stats[id].maxFloor,12)+row('Points: '+(stats[id].pts||0),(stats[id].pts||0),1500);});out+='<p>Goblins dead: '+goblins.filter(g=>g.dead&&!g.hunter).length+'/3 · Gathered: '+(score.seed+score.mush+score.cry)+'/6</p>';document.getElementById('statsGraphs').innerHTML=out;}
 
 let padPrev={};
-setInterval(()=>{const gps=navigator.getGamepads?navigator.getGamepads():[];[['p1','Druid',0],['p2','Druidess',1]].forEach(([id,who,gi])=>{const gp=gps[gi]||(gi===0?gps[0]:null);if(!gp)return;const ax=gp.axes[0]||0;const left=(gp.buttons[14]&&gp.buttons[14].pressed)||ax<-0.4;const right=(gp.buttons[15]&&gp.buttons[15].pressed)||ax>0.4;if(left)move(id,-3);if(right)move(id,3);const btn=(n)=>gp.buttons[n]&&gp.buttons[n].pressed;const key=id+'a';if(btn(0)&&!padPrev[key+'0']){jump(id,1);}if((btn(3)||btn(13))&&!padPrev[key+'3']){jump(id,-1);}padPrev[key+'3']=btn(3)||btn(13);const ay=gp.axes[1]||0;if(ay>0.7&&!padPrev[key+'dn']){jump(id,-1);}padPrev[key+'dn']=ay>0.7;if(btn(1)&&!padPrev[key+'1']){cast(who);}if(btn(9)&&!padPrev[key+'9']){pausedBy?resumeAs(who):pauseGame(who);}padPrev[key+'0']=btn(0);padPrev[key+'1']=btn(1);padPrev[key+'9']=btn(9);});},120);
+setInterval(()=>{const gps=navigator.getGamepads?navigator.getGamepads():[];
+if(remap.i>=0&&remap.steps[remap.i]&&remap.steps[remap.i].kind==='pad'){gps.forEach(gp=>{if(!gp)return;gp.buttons.forEach((b,j)=>{if(b.pressed&&!_rpPrev[gp.index+'-'+j]){PAD[remap.steps[remap.i].id][remap.steps[remap.i].act]=j;saveBinds();nextStep();}});});}
+gps.forEach(gp=>{if(gp)gp.buttons.forEach((b,j)=>{_rpPrev[gp.index+'-'+j]=b.pressed;});});[['p1','Druid',0],['p2','Druidess',1]].forEach(([id,who,gi])=>{const gp=gps[gi]||(gi===0?gps[0]:null);if(!gp)return;const ax=gp.axes[0]||0;const left=(gp.buttons[14]&&gp.buttons[14].pressed)||ax<-0.4;const right=(gp.buttons[15]&&gp.buttons[15].pressed)||ax>0.4;if(left)move(id,-3);if(right)move(id,3);const btn=(n)=>gp.buttons[n]&&gp.buttons[n].pressed;const key=id+'a';if(btn(PAD[id].jump)&&!padPrev[key+'j']){jump(id,1);}if((btn(PAD[id].drop)||btn(13))&&!padPrev[key+'d']){jump(id,-1);}padPrev[key+'d']=btn(PAD[id].drop)||btn(13);const ay=gp.axes[1]||0;if(ay>0.7&&!padPrev[key+'dn']){jump(id,-1);}padPrev[key+'dn']=ay>0.7;if(btn(PAD[id].cast)&&!padPrev[key+'c']){cast(who);}if(btn(PAD[id].pause)&&!padPrev[key+'p']){pausedBy?resumeAs(who):pauseGame(who);}padPrev[key+'j']=btn(PAD[id].jump);padPrev[key+'c']=btn(PAD[id].cast);padPrev[key+'p']=btn(PAD[id].pause);});},120);
+const DEFK={p1:{left:'a',right:'d',up:'w',down:'s',cast:'f',pause:'p'},p2:{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',cast:'Enter',pause:'l'}};
+const DEFP={p1:{jump:0,drop:3,cast:1,pause:9},p2:{jump:0,drop:3,cast:1,pause:9}};
+function loadBinds(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v?Object.assign(JSON.parse(JSON.stringify(d)),v):JSON.parse(JSON.stringify(d));}catch(e){return JSON.parse(JSON.stringify(d));}}
+let KB={p1:loadBinds('ggKB1',DEFK.p1),p2:loadBinds('ggKB2',DEFK.p2)};
+let PAD={p1:loadBinds('ggPB1',DEFP.p1),p2:loadBinds('ggPB2',DEFP.p2)};
+function saveBinds(){try{localStorage.setItem('ggKB1',JSON.stringify(KB.p1));localStorage.setItem('ggKB2',JSON.stringify(KB.p2));localStorage.setItem('ggPB1',JSON.stringify(PAD.p1));localStorage.setItem('ggPB2',JSON.stringify(PAD.p2));}catch(e){}renderRemap();}
+let remap={i:-1,steps:[]};let _rpPrev={};
+const ACTNAME={left:'Move left',right:'Move right',up:'Jump up',down:'Drop down',cast:'Cast',pause:'Pause',jump:'Jump (pad)',drop:'Drop (pad)'};
+function buildSteps(){const s=[];['p1','p2'].forEach(id=>{['left','right','up','down','cast','pause'].forEach(a=>s.push({kind:'kb',id,act:a}));['jump','drop','cast','pause'].forEach(a=>s.push({kind:'pad',id,act:a}));});return s;}
+function keyName(k){return k===' '?'Space':k.replace('Arrow','');}
+function padName(n){return ({0:'A',1:'B',2:'X',3:'Y',9:'Start'})[n]||('Button '+n);}
+function renderRemap(){const el=document.getElementById('remapInfo');if(!el)return;if(remap.i>=0){const st=remap.steps[remap.i];el.textContent='REMAP '+(remap.i+1)+'/'+remap.steps.length+' — '+(st.id==='p1'?'Druid':'Druidess')+' · '+(st.kind==='kb'?'KEYBOARD':'JOYSTICK')+' · '+ACTNAME[st.act]+': press the '+(st.kind==='kb'?'key':'button')+' you want (Esc = keep this one)';return;}
+el.textContent='Druid keys: '+['left','right','up','down','cast','pause'].map(a=>ACTNAME[a]+' ['+keyName(KB.p1[a])+']').join(' · ')+'\nDruid pad: Jump ['+padName(PAD.p1.jump)+'] · Drop ['+padName(PAD.p1.drop)+'] · Cast ['+padName(PAD.p1.cast)+'] · Pause ['+padName(PAD.p1.pause)+'] (stick/D-pad move stays)\nDruidess keys: '+['left','right','up','down','cast','pause'].map(a=>ACTNAME[a]+' ['+keyName(KB.p2[a])+']').join(' · ')+'\nDruidess pad: Jump ['+padName(PAD.p2.jump)+'] · Drop ['+padName(PAD.p2.drop)+'] · Cast ['+padName(PAD.p2.cast)+'] · Pause ['+padName(PAD.p2.pause)+']\nPress C here in Pause to remap everything step by step · Press 0 to reset defaults';}
+function nextStep(){remap.i++;if(remap.i>=remap.steps.length){remap.i=-1;msg('Controls saved on this machine ✓');}renderRemap();}
+function startRemap(){remap.steps=buildSteps();remap.i=0;renderRemap();}
 const introVid=document.getElementById('introVid');function endIntro(){if(!introActive)return;introActive=false;introVid.pause();document.getElementById('introPage').style.display='none';stageStartAt=Date.now();peaceUntil={p1:Date.now()+10000,p2:Date.now()+10000};}
 introVid.addEventListener('ended',endIntro);
-document.addEventListener('keydown',e=>{if(introActive){if(e.key==='Enter'){if(introVid.paused)introVid.play();}else{endIntro();}if(e.key!=='Enter')return;else return;}
-const k=e.key.length===1?e.key.toLowerCase():e.key;if(k.startsWith('Arrow'))e.preventDefault();if(e.repeat&&(k==='f'||k==='Enter'||k==='w'||k==='s'||k==='ArrowUp'||k==='ArrowDown'))return;if(k==='a')move('p1',-6);if(k==='d')move('p1',6);if(k==='w')jump('p1',1);if(k==='s')jump('p1',-1);if(k==='f')cast('Druid');if(k==='p')pausedBy?resumeAs('Druid'):pauseGame('Druid');if(k==='r'&&(gameOver||stageClear))location.reload();if(k==='ArrowLeft')move('p2',-6);if(k==='ArrowRight')move('p2',6);if(k==='ArrowUp')jump('p2',1);if(k==='ArrowDown')jump('p2',-1);if(k==='Enter')cast('Druidess');if(k==='l')pausedBy?resumeAs('Druidess'):pauseGame('Druidess');});
+document.addEventListener('keydown',e=>{if(introActive){if(e.key==='Enter'){if(introVid.paused)introVid.play();}else{endIntro();}return;}
+const k=e.key.length===1?e.key.toLowerCase():e.key;if(k.startsWith('Arrow'))e.preventDefault();
+if(remap.i>=0){e.preventDefault();if(k!=='Escape'){KB[remap.steps[remap.i].id][remap.steps[remap.i].act]=k;saveBinds();}nextStep();return;}
+if(pausedBy&&k==='c'){startRemap();return;}
+if(pausedBy&&k==='0'){KB=JSON.parse(JSON.stringify(DEFK));PAD=JSON.parse(JSON.stringify(DEFP));saveBinds();msg('Controls reset to defaults');return;}
+if(e.repeat&&[KB.p1.cast,KB.p2.cast,KB.p1.up,KB.p1.down,KB.p2.up,KB.p2.down].includes(k))return;
+if(k===KB.p1.left)move('p1',-6);if(k===KB.p1.right)move('p1',6);if(k===KB.p1.up)jump('p1',1);if(k===KB.p1.down)jump('p1',-1);if(k===KB.p1.cast)cast('Druid');if(k===KB.p1.pause)pausedBy?resumeAs('Druid'):pauseGame('Druid');
+if(k==='r'&&(gameOver||stageClear))location.reload();
+if(k===KB.p2.left)move('p2',-6);if(k===KB.p2.right)move('p2',6);if(k===KB.p2.up)jump('p2',1);if(k===KB.p2.down)jump('p2',-1);if(k===KB.p2.cast)cast('Druidess');if(k===KB.p2.pause)pausedBy?resumeAs('Druidess'):pauseGame('Druidess');});
+renderRemap();
 </script>
 </body>
 </html>
