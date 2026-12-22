@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Goggle Gobble — DruiD MagicaL TribE</title>
 <style>
-  html,body{margin:0;padding:0;background:#07130c;color:#f5eeda;font-family:Georgia,serif;text-align:center;height:100%;overflow:hidden}
-  #hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px 14px;background:#0d2417;font-size:15px;overflow-wrap:anywhere}
+  html,body{margin:0;padding:0;background:#000;color:#f5eeda;font-family:Georgia,serif;text-align:center;height:100%;overflow:hidden}
+  #hud{display:none}
   #stage{position:relative;width:100vw;margin:0 auto}
-  #stage img.bg{width:100vw;height:calc(100vh - 138px);object-fit:fill;display:block}
+  #stage img.bg{width:100vw;height:100vh;object-fit:fill;display:block}
   .player{position:absolute;width:4.58%;transition:left .12s,bottom .3s,width .3s;filter:drop-shadow(0 8px 5px rgba(0,0,0,.6))}
   #p1{left:4%;bottom:4%}
   #p2{left:84%;bottom:4%}
   #controls{padding:12px}
   button{background:#3b1d5e;color:#ffd76a;border:2px solid #ffd76a;border-radius:12px;padding:12px 16px;margin:4px;font-size:16px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
   button:active{background:#5a2d8f}
-  #msg{min-height:22px;color:#9fe8b1;padding:4px;overflow-wrap:anywhere}
+  #msg{position:fixed;left:0;right:0;bottom:8px;z-index:800;text-align:center;color:#c9f7d4;padding:4px;pointer-events:none;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8);overflow-wrap:anywhere}
 
   .boxfit{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word}
   #pausePage{position:absolute;inset:0;background:rgba(5,20,12,.93);color:#f5eeda;display:none;z-index:900;padding:26px 32px;text-align:left;overflow:auto;font-size:16.5px;line-height:1.55}
@@ -27,7 +27,7 @@
   .proj{position:absolute;font-size:26px;z-index:5;filter:drop-shadow(0 0 8px #b26bff);transition:left .35s linear,bottom .35s linear}
   .cornered{outline:3px solid #ff5252;border-radius:10px}
   .angry img{filter:hue-rotate(-45deg) saturate(2.2)}
-  .peace{outline:3px solid #7df9ff;border-radius:12px;opacity:.85}
+  .peace{box-shadow:0 0 20px 8px rgba(125,249,255,.7);border-radius:50%;opacity:.92}
   .drop{position:absolute;font-size:28px;filter:drop-shadow(0 0 6px gold)}
 
 
@@ -53,10 +53,10 @@
 <p><b>Resume:</b> the player who paused presses their pause key again (<span id="resumeKeys"></span>) or Start on their joystick.</p></div>
 </div>
 <div id="msg">Branches only: walk the branch, JUMP between branches (P1 W/S, P2 ↑/↓). Wand is the FIRE button — trap the goblin, then gobble on every floor!</div>
-<div style="padding:4px">Seeds <span id="c-seed">0</span> · Amanita <span id="c-mush">0</span> · Crystals <span id="c-cry">0</span> · Lives <span id="lives">3</span> · Score <span id="pts">0</span></div>
+<div style="position:fixed;top:8px;left:0;right:0;z-index:800;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8);font-size:15px">Seeds <span id="c-seed">0</span> · Amanita <span id="c-mush">0</span> · Crystals <span id="c-cry">0</span> · Lives <span id="lives">3</span> · Score <span id="pts">0</span></div>
 <div id="items" style="display:none">
 </div>
-<div id="controls" class="boxfit" style="padding:4px 8px;font-size:12.5px;line-height:1.5"><span id="controlsLine"></span></div>
+<div id="controls" class="boxfit" style="display:none"><span id="controlsLine"></span></div>
 </div>
 <script>
 const FLOORS=[{b:4,x0:0,x1:91},{b:29,x0:26,x1:37},{b:25,x0:38,x1:50},{b:31,x0:64,x1:79},{b:37,x0:34,x1:48},{b:44,x0:2,x1:16},{b:46,x0:78,x1:91},{b:51,x0:17,x1:31},{b:58,x0:38,x1:50},{b:61,x0:49,x1:56},{b:69,x0:53,x1:73},{b:71,x0:0,x1:21},{b:75,x0:24,x1:44}];
@@ -102,7 +102,7 @@ function cast(who){const id=who==='Druid'?'p1':'p2';if(frozen()||isCornered(id))
 const cx=parseFloat(el.dataset.x);const pf=parseInt(el.dataset.f||'0');const pz=parseFloat(el.dataset.z||'0.5');const now=Date.now();if(spellInFlight[id]){msg(who+': spell already flying!');return;}
 const range=Date.now()<rangeUntil[id]?45:28;
 const targets=goblins.filter(g=>!g.dead&&!g.hunter&&!g.boss&&!g.targeted&&now>=g.trappedUntil&&g.f===pf&&Math.abs(g.z-pz)<0.34&&Math.abs(g.x-cx)<=range);
-if(!targets.length){msg(goblins.some(g=>!g.dead&&now<g.trappedUntil)?'That goblin is already wrapped — gobble!':who+': no goblin on this branch and depth — get closer!');return;}
+if(!targets.length){if(Date.now()-(window._cfAt||0)>2500){window._cfAt=Date.now();msg(goblins.some(g=>!g.dead&&now<g.trappedUntil)?'That goblin is already wrapped — gobble!':who+': no goblin on this branch and depth — get closer!');}return;}
 targets.sort((a,b)=>Math.abs(a.x-cx)-Math.abs(b.x-cx));const g=targets[0];g.targeted=true;spellInFlight[id]=true;
 const pr=document.createElement('div');const col=id==='p1'?'196,132,255':'94,234,212';pr.style.cssText='position:absolute;height:5px;border-radius:3px;z-index:7;pointer-events:none;background:linear-gradient(90deg,rgba(255,255,255,.95),rgba('+col+',.85));box-shadow:0 0 12px 3px rgba('+col+',.75);bottom:'+(FLOORS[pf].b+(pz-0.5)*5.2+4)+'%;left:'+(Math.min(cx,g.x)+2.5)+'%;width:0;transition:width .35s ease';stage.appendChild(pr);requestAnimationFrame(()=>{pr.style.width=Math.abs(g.x-cx)+'%';});
 setTimeout(function tryLand(){if(pausedBy){setTimeout(tryLand,200);return;}pr.remove();spellInFlight[id]=false;g.targeted=false;if(g.dead)return;stats[id].captures++;addPts(id,50);g.trappedUntil=Date.now()+10000;g.floatY=0;g.floatDir=1;const cap=document.createElement('div');cap.className='capblob';stage.appendChild(cap);g.cap=cap;gobPos(g);msg(who+' wrapped the goblin in a glowing shape! Pop it before it floats free!');},380);}
