@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Goggle Gobble — DruiD MagicaL TribE</title>
+<style>
+  html,body{margin:0;padding:0;background:#07130c;color:#f5eeda;font-family:Georgia,serif;text-align:center}
+  #hud{display:flex;justify-content:space-between;padding:8px 14px;background:#0d2417;font-size:15px}
+  #stage{position:relative;max-width:960px;margin:0 auto}
+  #stage img.bg{width:100%;display:block}
+  .player{position:absolute;width:11%;transition:left .12s,bottom .12s}
+  #p1{left:8%;bottom:6%}
+  #p2{left:78%;bottom:6%}
+  #controls{padding:12px}
+  button{background:#3b1d5e;color:#ffd76a;border:2px solid #ffd76a;border-radius:12px;padding:12px 16px;margin:4px;font-size:16px}
+  button:active{background:#5a2d8f}
+  #msg{min-height:22px;color:#9fe8b1;padding:4px}
+</style>
+</head>
+<body>
+<div id="hud"><span>🟣 Druid</span><span>GOGGLE GOBBLE — Stage 1 test</span><span>🟢 Druidess</span></div>
+<div id="stage">
+  <img class="bg" src="assets/stage1.jpg" alt="Stage 1">
+  <img class="player" id="p1" src="assets/druid.jpg" alt="Druid">
+  <img class="player" id="p2" src="assets/druidess.jpg" alt="Druidess">
+</div>
+<div id="msg">Wand is the FIRE button. Skeleton test only.</div>
+<div id="controls">
+  <div>P1: <button onclick="move('p1',-6)">◀</button><button onclick="move('p1',6)">▶</button><button onclick="cast('Druid')">🪄 Cast</button></div>
+  <div>P2: <button onclick="move('p2',-6)">◀</button><button onclick="move('p2',6)">▶</button><button onclick="cast('Druidess')">🪄 Cast</button></div>
+</div>
+<script>
+function move(id,d){const el=document.getElementById(id);let l=parseFloat(el.style.left||getComputedStyle(el).left);let pct=l/el.parentElement.offsetWidth*100+d; pct=Math.max(0,Math.min(89,pct)); el.style.left=pct+'%';}
+function cast(who){document.getElementById('msg').textContent=who+' casts a spell! ✨ (ability TBC: Fire / Wind / Earth / Water)';}
+document.addEventListener('keydown',e=>{if(e.key==='a')move('p1',-6);if(e.key==='d')move('p1',6);if(e.key==='f')cast('Druid');if(e.key==='ArrowLeft')move('p2',-6);if(e.key==='ArrowRight')move('p2',6);if(e.key==='Enter')cast('Druidess');});
+</script>
+</body>
+</html>
