@@ -114,14 +114,18 @@ let movedOnce={p1:false,p2:false};function inPeace(id){return !movedOnce[id]||Da
 let pausedBy=null,pauseStart=0,introActive=true;['p1','p2'].forEach(pid=>{const e0=document.getElementById(pid);e0.dataset.z='0.5';e0.dataset.face=pid==='p1'?'r':'l';e0.dataset.faceH=e0.dataset.face;applyFloor(e0);});
 const frozen=()=>gameOver||stageClear||pausedBy||introActive||window._phraseOn||window._transOn;
 /* ===== SFX — ROUND 5 item 32: player-movement sounds (players only; goblins stay silent).
-   Files are local assets, referenced exactly like the videos: assets/sfx-jump.wav etc.
+   HOTFIX 2026-12-24: playback uses HTMLAudioElement — the same loading route as the game's
+   videos. The first build fetched + decoded the wavs through WebAudio, but fetch() is blocked
+   on file:// pages (John plays by opening index.html straight from his folder), so no buffer
+   ever loaded on his machine and every sound failed silently while working fine over http.
+   Media elements load relative file:// sources exactly like <video>, so the sounds now do too.
    >>> CALIBRATION TABLE — John tunes loudness HERE, one gain per sound (0..1), judged on his headphones. <<<
    Missing/unloadable files degrade silently: the game never errors and never waits on audio. */
 const SFX_GAIN={jump:0.9,land:0.9,fall:0.8,cast:0.9};
-const SFX={ctx:null,buf:{},failed:{},
-init(){if(this.ctx)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;this.ctx=new AC();['jump','land','fall','cast'].forEach(k=>{fetch('assets/sfx-'+k+'.wav').then(r=>{if(!r.ok)throw new Error('sfx '+k);return r.arrayBuffer();}).then(ab=>this.ctx.decodeAudioData(ab)).then(b=>{this.buf[k]=b;}).catch(()=>{this.failed[k]=true;});});}catch(e){}},
-play(k){try{if(frozen())return;this.init();if(!this.ctx||this.failed[k]||!this.buf[k])return;if(this.ctx.state==='suspended')this.ctx.resume();const src=this.ctx.createBufferSource();src.buffer=this.buf[k];const gn=this.ctx.createGain();gn.gain.value=(SFX_GAIN[k]===undefined?0.9:SFX_GAIN[k]);src.connect(gn);gn.connect(this.ctx.destination);src.start();}catch(e){}}};
-['keydown','pointerdown'].forEach(ev=>window.addEventListener(ev,()=>{SFX.init();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume();}));
+const SFX={pool:{},dead:{},
+init(){if(this._on)return;this._on=true;['jump','land','fall','cast'].forEach(k=>{this.pool[k]=[];for(let i=0;i<3;i++){try{const a=new Audio('assets/sfx-'+k+'.wav');a.preload='auto';a.volume=(SFX_GAIN[k]===undefined?0.9:SFX_GAIN[k]);a.addEventListener('error',()=>{this.dead[k]=true;});this.pool[k].push(a);}catch(e){}}});},
+play(k){try{if(frozen())return;this.init();if(this.dead[k])return;const p=this.pool[k];if(!p||!p.length)return;let a=null;for(let i=0;i<p.length;i++){if(p[i].paused||p[i].ended){a=p[i];break;}}if(!a)a=p[0];a.volume=(SFX_GAIN[k]===undefined?0.9:SFX_GAIN[k]);try{a.currentTime=0;}catch(e){}const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}}};
+['keydown','pointerdown'].forEach(ev=>window.addEventListener(ev,()=>{SFX.init();}));
 function floorOf(el){return FLOORS[parseInt(el.dataset.f||'0')];}
 function faceTF(el){const f=el.dataset.face||'r';const fh=el.dataset.faceH||f;const flip=el.id==='p1'?(fh==='l'):(fh==='r');const tilt=f==='u'?-8:(f==='d'?8:0);return ((flip?'scaleX(-1)':'')+(tilt?' rotate('+tilt+'deg)':'')).trim();}
 function applyFloor(el){const f=floorOf(el);const z=zOf(parseInt(el.dataset.f||'0'));el.dataset.z=z;el.style.bottom=(f.b+(z-0.5)*5.2)+'%';el.style.width=((4.58-f.b*0.02)*(0.74+0.52*z))+'%';el.style.zIndex=Math.round(10+f.b+z*9);el.style.filter='brightness('+(0.76+0.26*z)+') drop-shadow(0 6px 6px rgba(0,0,0,.45))'+(invulnActive[el.id]?' drop-shadow(0 0 18px rgba(255,215,106,.98))':'');const img=el.tagName==='IMG'?el:el.querySelector('img');if(img){img.style.transform=faceTF(el);}}
